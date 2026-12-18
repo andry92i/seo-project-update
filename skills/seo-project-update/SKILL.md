@@ -5,7 +5,7 @@ argument-hint: "[live-url] [--scope=full|technical|content|ai] [--dry-run] [--ve
 disable-model-invocation: true
 license: MIT
 metadata:
-  sources: "AgriciDaniel/claude-seo v3.0.0 (MIT), https://github.com/AgriciDaniel/claude-seo; method taken from the Better Claude SEO engine"
+  sources: "claude-seo v3.0.0 (MIT); method taken from the Better Claude SEO engine"
 ---
 
 # Project SEO update
@@ -56,21 +56,24 @@ it is installed), `RUN` = `seo-update/<YYYY-MM-DD>` at the project root.
 
 ## Step 1 — Prepare
 
-1. Run `bash "$SK/scripts/preflight.sh" .`. It finds claude-seo (installed
-   plugin, the project's `vendor/claude-seo`, `~/.claude/claude-seo`), or else
-   **clones** it from `github.com/AgriciDaniel/claude-seo`, pinned to the
+1. Run `bash "$SK/scripts/preflight.sh" .`. It finds claude-seo
+   (`~/.claude/claude-seo` from the installer, an installed plugin, the
+   project's `vendor/claude-seo`), or else **clones** it, pinned to the
    version this skill was tested on (v3.0.0). It sets up its Python runtime if
    needed (about 20 s) and prints `CLAUDE_PLUGIN_ROOT=…`, `SEO_LAUNCHER=…`,
    `SEO_BROWSER_READY=…`.
    - Exit code 3: neither installed nor clonable (network). Suggest
-     `/plugin marketplace add AgriciDaniel/claude-seo`, then stop.
+     re-running the installer
+     (`curl -fsSL https://raw.githubusercontent.com/andry92i/seo-project-update/main/install.sh | bash`),
+     then stop.
    - These variables are **required**, and they **override** the one Claude
      Code sets: inside a plugin, `CLAUDE_PLUGIN_ROOT` points to the plugin that
      runs this skill, not to claude-seo. Without the export, every
      `${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo` call from the agents fails.
-   - **Where the seo-* agents and skills are.** Installed with the claude-seo
-     plugin, they appear in the agent list, sometimes prefixed
-     (`claude-seo:seo-technical`): use the name exactly as the list gives it.
+   - **Where the seo-* agents and skills are.** The installer puts them in
+     `~/.claude/agents` and `~/.claude/skills`, so they appear in the agent
+     list (as a plugin, sometimes prefixed `claude-seo:seo-technical`): use
+     the name exactly as the list gives it.
      If they are not listed (claude-seo only cloned), launch a
      `general-purpose` agent whose prompt starts with the body of
      `$CLAUDE_PLUGIN_ROOT/agents/<name>.md`, and read

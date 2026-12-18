@@ -28,7 +28,7 @@ is_runtime() { [[ -x "${1}/scripts/claude-seo" && -f "${1}/scripts/runtime.py" ]
 candidates=()
 [[ -n "${CLAUDE_PLUGIN_ROOT:-}" ]] && candidates+=("${CLAUDE_PLUGIN_ROOT}")
 candidates+=("${project_root}/vendor/claude-seo")
-# The claude-seo plugin (installed with this one as a dependency, or alone):
+# The claude-seo plugin, if the user installed it:
 # the newest version in the cache. The launcher sits at
 # cache/<marketplace>/claude-seo/<version>/scripts/claude-seo, five levels
 # down: a search limited to four did not find it.
@@ -60,7 +60,7 @@ fi
 
 if [[ -z "$root" ]]; then
   echo "No claude-seo found or cloned (tried: ${candidates[*]})." >&2
-  echo "Install the plugin: /plugin marketplace add AgriciDaniel/claude-seo, then /plugin install claude-seo@agricidaniel-claude-seo." >&2
+  echo "Re-run the installer: curl -fsSL https://raw.githubusercontent.com/andry92i/seo-project-update/main/install.sh | bash" >&2
   exit 3
 fi
 

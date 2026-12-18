@@ -7,14 +7,11 @@
   "metadata": {
     "description": "The seo-project-update plugin, which drives claude-seo to update a project's SEO in Claude Code."
   },
-  "allowCrossMarketplaceDependenciesOn": [
-    "agricidaniel-claude-seo"
-  ],
   "plugins": [
     {
       "name": "seo-project-update",
       "source": "./",
-      "description": "End-to-end SEO update of a project, applied in the code and verified before/after. Installs claude-seo as a dependency.",
+      "description": "End-to-end SEO update of a project, applied in the code and verified before/after.",
       "category": "marketing"
     }
   ]

@@ -1,7 +1,7 @@
 # Agents and skills: who does what, and when to launch them
 
-All come from claude-seo (https://github.com/AgriciDaniel/claude-seo, MIT).
-Installed as a plugin, claude-seo registers them in Claude Code; otherwise they
+All come from claude-seo (MIT). The installer copies them into `~/.claude/agents`
+and `~/.claude/skills`, where Claude Code lists them; otherwise they
 live in `$CLAUDE_PLUGIN_ROOT/agents/` and `$CLAUDE_PLUGIN_ROOT/skills/` (see
 step 1 of the skill for how to launch them anyway). The launch rules follow
 those of `seo-audit` (step 3 of its process).

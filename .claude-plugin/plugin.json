@@ -1,6 +1,6 @@
 {
   "name": "seo-project-update",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Updates a project's SEO end to end in Claude Code: reads the repository, measures the site, delegates the diagnosis to claude-seo's 20 agents, applies the fixes batch by batch in the code and proves each one before/after.",
   "author": {
     "name": "andry92i"
@@ -13,8 +13,5 @@
     "schema",
     "geo",
     "audit"
-  ],
-  "dependencies": [
-    "claude-seo@agricidaniel-claude-seo"
   ]
 }
