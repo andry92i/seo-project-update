@@ -1,16 +1,18 @@
-# Livrables
+# Deliverables
 
-Tous sous `seo-update/<AAAA-MM-JJ>/` à la racine du projet (ajouté au
-`.gitignore` du projet si l'utilisateur ne veut pas le versionner).
+All under `seo-update/<YYYY-MM-DD>/` at the project root (added to the
+project's `.gitignore` if the user does not want it versioned). Write them in
+the user's language; the structure below stays the same.
 
 ```
 seo-update/<date>/
 ├── project.json          # detect_stack.py
-├── raw/                  # Stage 0 : rendu, robots, sitemap, crawl
-├── findings/             # un .md et un .json par agent
-├── baseline/plan.json    # merge_findings.py, avant
-├── after/plan.json       # merge_findings.py, après le dernier lot
-├── drafts/               # brouillons de contenu, marqués
+├── raw/                  # Stage 0: rendering, robots, sitemap, crawl
+├── findings/             # one .md and one .json per agent
+├── baseline/plan.json    # merge_findings.py, before
+├── lot-<n>/plan.json     # merge_findings.py, after each batch
+├── after/plan.json       # merge_findings.py, after the last batch
+├── drafts/               # content drafts, labeled
 ├── SEO-UPDATE-REPORT.md
 └── ACTION-PLAN.md
 ```
@@ -18,48 +20,48 @@ seo-update/<date>/
 ## SEO-UPDATE-REPORT.md
 
 ```markdown
-# Mise à jour SEO — <projet> (<date>)
+# SEO update — <project> (<date>)
 
 ## Verdict
-<deux phrases : ce qui a été corrigé dans le code, ce qui reste et qui doit agir>
+<two sentences: what was fixed in the code, what remains and who must act>
 
-## Couverture et limites
-| Mesure | Source | Statut |
+## Coverage and limits
+| Measurement | Source | Status |
 |---|---|---|
-| Crawl | crawl_site.py, <n> pages | complet / partiel (<raison>) |
-| Rendu JS | render_page.py | mesuré / non mesuré (Chromium indisponible) |
-| Données de terrain | CrUX / GSC | mesuré / non connecté |
-| Volumes de mots-clés | — | non mesuré |
+| Crawl | crawl_site.py, <n> pages | complete / partial (<reason>) |
+| JS rendering | render_page.py | measured / not measured (Chromium unavailable) |
+| Field data | CrUX / GSC | measured / not connected |
+| Keyword volumes | — | not measured |
 
-## Appliqué dans le code
-| Lot | Constat | Fichiers | Commit | Vérification |
+## Applied in the code
+| Batch | Finding | Files | Commit | Verification |
 |---|---|---|---|---|
 
-## Avant / après
-<sortie de compare_runs.py : corrigés, apparus, aggravés, restés>
+## Before / after
+<compare_runs.py output: fixed, appeared, worsened, persisting, not re-measured>
 
-## Non appliqué, et pourquoi
-<constats Codebase refusés par l'utilisateur, ou sans vérification possible>
+## Not applied, and why
+<Codebase findings declined by the user, or with no possible verification>
 
-## Non mesuré
-<liste exhaustive, chaque ligne avec ce qu'il faudrait pour la mesurer>
+## Not measured
+<exhaustive list, each line with what it would take to measure it>
 ```
 
 ## ACTION-PLAN.md
 
-Ce que le code ne peut pas faire : surfaces `Hosting/DNS` et `Off-Site
-Accounts`, plus le contenu à rédiger par le propriétaire.
+What the code cannot do: `Hosting/DNS` and `Off-Site Accounts` surfaces, plus
+content the owner must write.
 
 ```markdown
-| Priorité | Surface | Action | Effort | Débloque | Vérifier / réfuter | Indicateur avancé | Échéance |
+| Priority | Surface | Action | Effort | Unblocks | Verify / refute | Leading indicator | Due |
 |---|---|---|---|---|---|---|---|
 ```
 
-Calibrer les échéances sur la capacité déclarée (`method.md` §4).
+Size the due dates to the declared capacity (`method.md` §4).
 
-## Recontrôle à 30 jours
+## 30-day re-check
 
-1. Relancer `/seo-project-update <url> --verify-only` : étape 3 seulement, puis
-   `compare_runs.py` contre `after/plan.json`.
-2. Search Console : couverture d'index des URL touchées, requêtes en hausse.
-3. `seo-drift compare <url>` si une base a été capturée.
+1. Re-run `/seo-project-update <url> --verify-only`: step 3 only, then
+   `compare_runs.py` against `after/plan.json`.
+2. Search Console: index coverage of the touched URLs, rising queries.
+3. `seo-drift compare <url>` if a baseline was captured.

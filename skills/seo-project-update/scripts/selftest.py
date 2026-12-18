@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Vérifie merge_findings.py et compare_runs.py sur des données synthétiques.
+"""Checks merge_findings.py and compare_runs.py on synthetic data.
 
-Chaque cas correspond à un défaut constaté en essayant le skill sur un vrai
-projet, pas à une règle de style :
+Each case matches a defect found while trying the skill on a real project,
+not a style rule:
 
-  1. Le même défaut, nommé différemment par page_checks.py et par un agent,
-     sortait deux ou trois fois dans le plan (37 constats pour 22 défauts).
-  2. Un lot se vérifie en remesurant les pages touchées, pas en relançant les
-     agents : tout constat d'agent paraissait alors « corrigé » (13 annoncés
-     pour 3 réels).
-  3. Une apparition bloquante doit rester une régression (code 1).
+  1. The same defect, named differently by page_checks.py and by an agent,
+     came out two or three times in the plan (37 findings for 22 defects).
+  2. A batch is verified by re-measuring the touched pages, not by re-running
+     the agents: every agent finding then looked "fixed" (13 announced for 3
+     real ones).
+  3. A blocking appearance must stay a regression (exit code 1).
 
-Usage : python3 selftest.py   (code 0 si tout passe)
+Usage: python3 selftest.py   (exit code 0 if everything passes)
 """
 from __future__ import annotations
 
@@ -50,12 +50,12 @@ def compare(before: Path, after: Path) -> tuple[int, dict]:
 
 with tempfile.TemporaryDirectory() as tmp:
     t = Path(tmp)
-    # page_checks.py : identifiants maison.
+    # page_checks.py: its own identifiers.
     write(t / "raw/page-index.json", {"url": "http://x/", "findings": [
         {"id": "missing-viewport", "severity": "high", "title": "The page has no viewport meta tag."},
         {"id": "noindex", "severity": "critical", "title": "The robots meta tag asks search engines not to index."},
     ]})
-    # Un agent : ses propres identifiants, pour les mêmes défauts, plus un à lui.
+    # An agent: its own identifiers for the same defects, plus one of its own.
     write(t / "findings/seo-technical.json", {"findings": [
         {"id": "T-03", "severity": "medium", "title": "Meta viewport absent sur l'accueil", "verify_check": "grep viewport"},
         {"id": "T-01", "severity": "critical", "title": "Page /tarifs en noindex", "verify_check": "curl | grep robots"},
@@ -63,32 +63,32 @@ with tempfile.TemporaryDirectory() as tmp:
     ]})
     base = merge(t / "baseline", t / "findings", t / "raw")
     keys = sorted(f["key"] for f in base["findings"])
-    check("un défaut nommé deux fois ne sort qu'une fois", keys == ["noindex", "sitemap-missing", "viewport-missing"], str(keys))
+    check("a defect named twice comes out once", keys == ["noindex", "sitemap-missing", "viewport-missing"], str(keys))
     vp = next((f for f in base["findings"] if f["key"] == "viewport-missing"), {})
-    check("la gravité fusionnée garde la plus haute", vp.get("severity") == "high", str(vp.get("severity")))
-    check("plan.json déclare ce qui a été mesuré",
+    check("the merged severity keeps the highest", vp.get("severity") == "high", str(vp.get("severity")))
+    check("plan.json declares what was measured",
           base.get("measured_sources") == ["page-index", "seo-technical"], str(base.get("measured_sources")))
 
-    # Lot : seul page_checks est relancé ; le noindex a disparu, le viewport reste.
+    # Batch: only page_checks is re-run; the noindex is gone, the viewport remains.
     write(t / "lot/raw/page-index.json", {"url": "http://x/", "findings": [
         {"id": "missing-viewport", "severity": "high", "title": "The page has no viewport meta tag."},
     ]})
     merge(t / "lot", t / "lot/raw")
     code, diff = compare(t / "baseline/plan.json", t / "lot/plan.json")
     resolved = [r["key"] for r in diff.get("resolved", [])]
-    check("seul ce qui a été remesuré peut être corrigé", resolved == ["noindex"], str(resolved))
-    check("un constat d'agent non remesuré est déclaré comme tel",
+    check("only what was re-measured can be fixed", resolved == ["noindex"], str(resolved))
+    check("an agent finding not re-measured is declared as such",
           diff.get("not_remeasured") == ["sitemap-missing"], str(diff.get("not_remeasured")))
-    check("la gravité se compare sur les sources communes", diff.get("improved") == [], str(diff.get("improved")))
-    check("sans régression, code 0", code == 0, str(code))
+    check("severity is compared on the common sources", diff.get("improved") == [], str(diff.get("improved")))
+    check("no regression, exit code 0", code == 0, str(code))
 
-    # Régression : un noindex réapparaît.
+    # Regression: a noindex comes back.
     write(t / "bad/raw/page-index.json", {"url": "http://x/", "findings": [
         {"id": "noindex", "severity": "critical", "title": "The robots meta tag asks search engines not to index."},
     ]})
     merge(t / "bad", t / "bad/raw")
     code, diff = compare(t / "lot/plan.json", t / "bad/plan.json")
-    check("une apparition bloquante est une régression (code 1)", code == 1 and diff.get("regression") is True, str(code))
+    check("a blocking appearance is a regression (exit code 1)", code == 1 and diff.get("regression") is True, str(code))
 
-print("TOUT PASSE" if not failures else f"{len(failures)} échec(s)")
+print("ALL PASS" if not failures else f"{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

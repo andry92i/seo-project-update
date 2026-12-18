@@ -1,9 +1,20 @@
 {
   "name": "seo-project-update",
-  "version": "1.0.0",
-  "description": "Met à jour le SEO d'un projet de bout en bout dans Claude Code : lit le dépôt, mesure le site, délègue le diagnostic aux 20 agents de claude-seo, applique les correctifs lot par lot dans le code et prouve chacun avant/après.",
-  "author": { "name": "andry92i" },
+  "version": "1.1.0",
+  "description": "Updates a project's SEO end to end in Claude Code: reads the repository, measures the site, delegates the diagnosis to claude-seo's 20 agents, applies the fixes batch by batch in the code and proves each one before/after.",
+  "author": {
+    "name": "andry92i"
+  },
   "license": "MIT",
-  "keywords": ["seo", "technical-seo", "claude-seo", "schema", "geo", "audit"],
-  "dependencies": ["claude-seo@agricidaniel-claude-seo"]
+  "keywords": [
+    "seo",
+    "technical-seo",
+    "claude-seo",
+    "schema",
+    "geo",
+    "audit"
+  ],
+  "dependencies": [
+    "claude-seo@agricidaniel-claude-seo"
+  ]
 }

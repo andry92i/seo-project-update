@@ -1,65 +1,64 @@
-# Agents et compétences : qui fait quoi, et quand le lancer
+# Agents and skills: who does what, and when to launch them
 
-Tous viennent de claude-seo (https://github.com/AgriciDaniel/claude-seo, MIT).
-Installé en plugin, claude-seo les enregistre dans Claude Code ; sinon ils sont
-dans `$CLAUDE_PLUGIN_ROOT/agents/` et `$CLAUDE_PLUGIN_ROOT/skills/` (voir
-l'étape 1 du skill pour les lancer quand même). Les règles de lancement reprennent celles de
-`seo-audit` (étape 3 de son processus).
+All come from claude-seo (https://github.com/AgriciDaniel/claude-seo, MIT).
+Installed as a plugin, claude-seo registers them in Claude Code; otherwise they
+live in `$CLAUDE_PLUGIN_ROOT/agents/` and `$CLAUDE_PLUGIN_ROOT/skills/` (see
+step 1 of the skill for how to launch them anyway). The launch rules follow
+those of `seo-audit` (step 3 of its process).
 
-## Règles communes à toute délégation
+## Rules for every delegation
 
-- **Lancer les agents d'une étape dans un seul message, en premier plan.** Un
-  sous-agent en arrière-plan perd la plupart de ses outils (documentation
-  Claude Code) ; un diagnostic qui ne peut plus lancer `Bash` rend un rapport
-  vide.
-- **Le prompt de chaque agent se suffit à lui-même** — il ne voit pas la
-  conversation. Y mettre : l'URL, `output_dir=<run>`, la ligne
-  `export CLAUDE_PLUGIN_ROOT=…` issue de `preflight.sh`, le type d'activité
-  détecté, la pile du projet, et la consigne d'écrire
-  `<run>/findings/<agent>.md` et `<run>/findings/<agent>.json`, chaque constat
-  avec `title`, `severity`, `surface`, `recommendation`, `verify_check`.
-- **Réutiliser le corpus** : `<run>/raw/` (Stage 0) évite que vingt agents
-  refassent les mêmes requêtes sur le site.
-- **Aucun agent ne modifie le dépôt.** Aucun n'a l'outil `Edit` : ils
-  diagnostiquent. L'application reste dans le fil principal (étape 6).
-- **Cible locale** : un serveur de développement sur `127.0.0.1` est refusé par
-  les outils amont, sauf `CLAUDE_SEO_LOCAL_TARGETS=127.0.0.1:<port>`.
+- **Launch a step's agents in one message, in the foreground.** A background
+  sub-agent loses most of its tools (Claude Code documentation); a diagnosis
+  that can no longer run `Bash` returns an empty report.
+- **Each agent's prompt is self-contained** — it does not see the
+  conversation. Include: the URL, `output_dir=<run>`, the
+  `export CLAUDE_PLUGIN_ROOT=…` line from `preflight.sh`, the detected business
+  type, the project's stack, and the instruction to write
+  `<run>/findings/<agent>.md` and `<run>/findings/<agent>.json`, each finding
+  with `title`, `severity`, `surface`, `recommendation`, `verify_check`.
+- **Reuse the corpus**: `<run>/raw/` (Stage 0) keeps twenty agents from
+  repeating the same requests against the site.
+- **No agent modifies the repository.** None has the `Edit` tool: they
+  diagnose. Applying stays in the main thread (step 6).
+- **Local target**: a development server on `127.0.0.1` is refused by the
+  upstream tools, unless `CLAUDE_SEO_LOCAL_TARGETS=127.0.0.1:<port>`.
 
-## Les 20 agents
+## The 20 agents
 
-| Agent | Lancer quand | Ce qu'il rend |
+| Agent | Launch when | What it returns |
 |---|---|---|
-| `seo-technical` | toujours | robots, sitemaps, canoniques, TLS et en-têtes (`transport_check.py`), `page_checks.py`, CWV |
-| `seo-content` | toujours | E-E-A-T, lisibilité, contenu mince, cohérence des faits entre pages, lignes de métadonnées candidates |
-| `seo-schema` | toujours | détection, validation, JSON-LD **à partir de faits vérifiés seulement** |
-| `seo-sitemap` | toujours | structure, seuils de qualité, pages manquantes |
-| `seo-performance` | toujours | LCP, INP, CLS |
-| `seo-visual` | Chromium prêt (`SEO_BROWSER_READY=yes`) | captures, mobile, cibles tactiles, au-dessus de la ligne de flottaison |
-| `seo-geo` | toujours | accès des robots d'IA, citabilité, ancrage d'entité |
-| `seo-agentic` | toujours | fraction Lighthouse Agentic Browsing, arbre d'accessibilité, fichiers de découverte |
-| `seo-cluster` | toujours (mode audit) | opportunités de mots-clés, questions, écarts de contenu — **sans** `--autocomplete` sauf accord explicite |
-| `seo-sxo` | toujours | inadéquation type de page / intention, personas |
-| `seo-backlinks` | Common Crawl toujours ; Bing si `backlinks_auth.py --check` | profil de liens au niveau domaine |
-| `seo-local` | activité locale (boutique, zone desservie, hybride) | GBP, NAP, avis, schéma local |
-| `seo-maps` | activité locale **et** données DataForSEO fournies dans le prompt | grille géographique ; sinon niveau gratuit, déclaré |
-| `seo-google` | `google_auth.py --check` réussit | CrUX, Search Console, GA4 — lecture seule |
-| `seo-posthog` | outil MCP PostHog disponible | trafic organique, pages d'entrée |
-| `seo-drift` | une base de référence existe (`drift_history.py <url>`) | changements depuis la base |
-| `seo-ecommerce` | e-commerce détecté | schéma produit, signaux marchands |
-| `seo-dataforseo` | MCP DataForSEO disponible **et** budget accepté | SERP, volumes, liens mesurés |
-| `seo-flow` | demandé | lecture FLOW (Find → Leverage → Optimize → Win) |
-| `seo-image-gen` | jamais en audit ; sur demande pour des images OG | plan d'images, pas de génération automatique |
+| `seo-technical` | always | robots, sitemaps, canonicals, TLS and headers (`transport_check.py`), `page_checks.py`, CWV |
+| `seo-content` | always | E-E-A-T, readability, thin content, fact consistency across pages, candidate metadata lines |
+| `seo-schema` | always | detection, validation, JSON-LD **from verified facts only** |
+| `seo-sitemap` | always | structure, quality gates, missing pages |
+| `seo-performance` | always | LCP, INP, CLS |
+| `seo-visual` | Chromium ready (`SEO_BROWSER_READY=yes`) | screenshots, mobile, tap targets, above the fold |
+| `seo-geo` | always | AI-crawler access, citability, entity grounding |
+| `seo-agentic` | always | Lighthouse Agentic Browsing fraction, accessibility tree, discovery files |
+| `seo-cluster` | always (audit mode) | keyword opportunities, questions, content gaps — **without** `--autocomplete` unless explicitly approved |
+| `seo-sxo` | always | page-type / intent mismatch, personas |
+| `seo-backlinks` | Common Crawl always; Bing if `backlinks_auth.py --check` | domain-level link profile |
+| `seo-local` | local business (storefront, service area, hybrid) | GBP, NAP, reviews, local schema |
+| `seo-maps` | local business **and** DataForSEO data passed in the prompt | geo-grid; otherwise free tier, declared |
+| `seo-google` | `google_auth.py --check` succeeds | CrUX, Search Console, GA4 — read-only |
+| `seo-posthog` | PostHog MCP tool available | organic traffic, landing pages |
+| `seo-drift` | a baseline exists (`drift_history.py <url>`) | changes since the baseline |
+| `seo-ecommerce` | e-commerce detected | product schema, merchant signals |
+| `seo-dataforseo` | DataForSEO MCP available **and** budget accepted | SERP, volumes, measured links |
+| `seo-flow` | requested | FLOW reading (Find → Leverage → Optimize → Win) |
+| `seo-image-gen` | never in an audit; on request for OG images | image plan, no automatic generation |
 
-## Les 30 compétences, par étape
+## The 30 skills, by step
 
-| Étape | Compétences | Rôle ici |
+| Step | Skills | Role here |
 |---|---|---|
-| 3. Mesurer | `seo-audit` (Stage 0), `seo-drift` (base), `seo-google` | corpus partagé, base de référence, données de terrain |
-| 4. Diagnostiquer | `seo-technical`, `seo-page`, `seo-content`, `seo-schema`, `seo-sitemap`, `seo-images`, `seo-hreflang`, `seo-geo`, `seo-agentic`, `seo-sxo`, `seo-cluster`, `seo-backlinks`, `seo-local`, `seo-maps`, `seo-ecommerce`, `seo-dataforseo`, `seo-bing`, `seo-posthog`, `seo-shopify` | une compétence par agent, plus celles sans agent (`seo-page`, `seo-images`, `seo-hreflang`, `seo-bing`, `seo-shopify`) chargées par le fil principal quand le signal existe |
-| 5. Planifier | `seo-plan`, `seo-flow`, `seo` (orchestrateur, pour le type d'activité) | gabarits de plan, ordre de travail |
-| 6. Appliquer | `seo-schema` (génération), `seo-sitemap` (génération), `seo-hreflang` (génération), `seo-agentic` (`agentic_fix.py`), `seo-images`, `seo-content` (dernière passe de rédaction) | produire le correctif exact à poser dans le code |
-| 6. Contenu (sur demande) | `seo-content-brief`, `seo-competitor-pages`, `seo-programmatic`, `seo-image-gen` | brouillons marqués, jamais publiés sans relecture |
-| 8. Livrer | `seo-publish` (article Markdown/MDX vers une branche), `seo-drift` (nouvelle base) | publication relue, recontrôle |
+| 3. Measure | `seo-audit` (Stage 0), `seo-drift` (baseline), `seo-google` | shared corpus, baseline, field data |
+| 4. Diagnose | `seo-technical`, `seo-page`, `seo-content`, `seo-schema`, `seo-sitemap`, `seo-images`, `seo-hreflang`, `seo-geo`, `seo-agentic`, `seo-sxo`, `seo-cluster`, `seo-backlinks`, `seo-local`, `seo-maps`, `seo-ecommerce`, `seo-dataforseo`, `seo-bing`, `seo-posthog`, `seo-shopify` | one skill per agent, plus those without an agent (`seo-page`, `seo-images`, `seo-hreflang`, `seo-bing`, `seo-shopify`) loaded by the main thread when the signal exists |
+| 5. Plan | `seo-plan`, `seo-flow`, `seo` (orchestrator, for the business type) | plan templates, work order |
+| 6. Apply | `seo-schema` (generation), `seo-sitemap` (generation), `seo-hreflang` (generation), `seo-agentic` (`agentic_fix.py`), `seo-images`, `seo-content` (final writing pass) | produce the exact fix to put in the code |
+| 6. Content (on request) | `seo-content-brief`, `seo-competitor-pages`, `seo-programmatic`, `seo-image-gen` | labeled drafts, never published without review |
+| 8. Deliver | `seo-publish` (Markdown/MDX article to a branch), `seo-drift` (new baseline) | reviewed publication, re-check |
 
-Une compétence se charge par l'outil Skill (`seo-schema`, …) ; ses scripts
-s'appellent par `"$CLAUDE_PLUGIN_ROOT/scripts/claude-seo" run <script.py>`.
+A skill is loaded with the Skill tool (`seo-schema`, …); its scripts are called
+with `"$CLAUDE_PLUGIN_ROOT/scripts/claude-seo" run <script.py>`.

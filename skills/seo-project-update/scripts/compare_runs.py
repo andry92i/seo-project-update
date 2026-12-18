@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
-"""Avant / après : ce qu'un lot de correctifs a corrigé, et ce qu'il a cassé.
+"""Before / after: what a batch of fixes fixed, and what it broke.
 
-Portage de `compareAudits` (src/lib/seo-engine/audit-diff.ts de Better Claude
-SEO, vérifié par `test:monitoring`), sur deux `plan.json` de merge_findings.py.
+Port of `compareAudits` (src/lib/seo-engine/audit-diff.ts in Better Claude
+SEO, checked by `test:monitoring`), applied to two `plan.json` files from
+merge_findings.py.
 
-Deux règles, reprises telles quelles :
-  - un constat se reconnaît à sa **clé**, jamais à son titre ni à son rang ;
-  - seule l'**apparition ou l'aggravation d'un constat bloquant** (critical ou
-    high) est une régression. Un compte qui bouge seul n'en est pas une : il
-    bouge aussi quand une page de plus est mesurée.
+Two rules, taken as they are:
+  - a finding is matched by its **key**, never by its title or its rank;
+  - only the **appearance or worsening of a blocking finding** (critical or
+    high) is a regression. A count that moves on its own is not one: it also
+    moves when one more page is measured.
 
-Et une troisième, propre au skill : on ne compare que ce qui a été **remesuré**.
-Un lot se vérifie en relançant page_checks.py sur les pages touchées, pas les
-vingt agents ; sans cette règle, tout constat qu'un agent seul avait relevé
-paraissait « corrigé » dès le premier lot — vu à l'essai : 13 corrigés annoncés
-pour un lot qui en traitait 5. Un constat se compare sur les sources présentes
-des deux côtés (`measured_sources`), sa gravité aussi ; s'il n'en partage
-aucune, il est « non remesuré ».
+And a third one, specific to this skill: only what was **re-measured** is
+compared. A batch is verified by re-running page_checks.py on the touched
+pages, not the twenty agents; without this rule, every finding raised by an
+agent alone looked "fixed" from the first batch on — seen in testing: 13
+fixes announced for a batch that handled 5. A finding, and its severity, is
+compared on the sources present on both sides (`measured_sources`); if it
+shares none, it is "not re-measured".
 
-Usage : compare_runs.py <avant/plan.json> <après/plan.json> [--json]
-Code de sortie : 0 sans régression, 1 en cas de régression, 2 sur erreur.
+Usage: compare_runs.py <before/plan.json> <after/plan.json> [--json]
+Exit code: 0 without regression, 1 on regression, 2 on error.
 """
 from __future__ import annotations
 
@@ -32,8 +33,8 @@ BLOCKING = RANK["high"]
 
 
 def by_key(plan: dict, common: set[str] | None) -> tuple[dict[str, dict], list[dict]]:
-    """Constats par clé, restreints aux sources communes. Le second élément
-    liste ceux qu'aucune source commune ne couvre."""
+    """Findings by key, restricted to the common sources. The second item
+    lists those no common source covers."""
     out: dict[str, dict] = {}
     skipped: list[dict] = []
     for f in plan.get("findings", []) + plan.get("info", []):
@@ -83,21 +84,21 @@ def main() -> int:
     try:
         before, after = (json.loads(Path(p).read_text(encoding="utf-8")) for p in args)
     except Exception as error:
-        print(f"Lecture impossible : {error}", file=sys.stderr)
+        print(f"Cannot read input: {error}", file=sys.stderr)
         return 2
     result = compare(before, after)
     if "--json" in sys.argv:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        print(f"Corrigés : {len(result['resolved'])} · Apparus : {len(result['appeared'])} · "
-              f"Aggravés : {len(result['worsened'])} · Atténués : {len(result['improved'])} · Restés : {result['persisting']} · "
-              f"Non remesurés : {len(result['not_remeasured'])}")
+        print(f"Fixed: {len(result['resolved'])} · Appeared: {len(result['appeared'])} · "
+              f"Worsened: {len(result['worsened'])} · Improved: {len(result['improved'])} · Persisting: {result['persisting']} · "
+              f"Not re-measured: {len(result['not_remeasured'])}")
         for f in result["appeared"]:
             print(f"  + [{f['severity']}] {f['title'][:100]}")
         for w in result["worsened"]:
             print(f"  ↑ [{w['before']} → {w['after']}] {w['title'][:100]}")
         if result["regression"]:
-            print("RÉGRESSION : un constat bloquant est apparu ou s'est aggravé. Arrêter et corriger avant le lot suivant.")
+            print("REGRESSION: a blocking finding appeared or worsened. Stop and fix it before the next batch.")
     return 1 if result["regression"] else 0
 
 

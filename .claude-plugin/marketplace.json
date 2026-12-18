@@ -1,14 +1,20 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "seo-project-update",
-  "owner": { "name": "andry92i" },
-  "metadata": { "description": "Le plugin seo-project-update, qui pilote claude-seo pour mettre à jour le SEO d'un projet dans Claude Code." },
-  "allowCrossMarketplaceDependenciesOn": ["agricidaniel-claude-seo"],
+  "owner": {
+    "name": "andry92i"
+  },
+  "metadata": {
+    "description": "The seo-project-update plugin, which drives claude-seo to update a project's SEO in Claude Code."
+  },
+  "allowCrossMarketplaceDependenciesOn": [
+    "agricidaniel-claude-seo"
+  ],
   "plugins": [
     {
       "name": "seo-project-update",
       "source": "./",
-      "description": "Mise à jour SEO de bout en bout d'un projet, appliquée dans le code et vérifiée avant/après. Installe claude-seo comme dépendance.",
+      "description": "End-to-end SEO update of a project, applied in the code and verified before/after. Installs claude-seo as a dependency.",
       "category": "marketing"
     }
   ]

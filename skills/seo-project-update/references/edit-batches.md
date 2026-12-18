@@ -1,90 +1,89 @@
-# Lots d'application : quoi modifier, où, et comment le prouver
+# Edit batches: what to change, where, and how to prove it
 
-Les lots suivent l'ordre de `merge_findings.py` : chacun débloque les suivants.
-Avant chaque lot, relire les fichiers que `detect_stack.py` a désignés —
-c'est une heuristique, pas une vérité.
+The batches follow the order of `merge_findings.py`: each unblocks the next.
+Before each batch, re-read the files `detect_stack.py` pointed to — it is a
+heuristic, not the truth.
 
-## Règle de chaque lot
+## Rule for every batch
 
-1. Écrire, pour chaque constat du lot, la vérification qui prouverait que le
-   correctif a échoué (`verify_check`). Pas de vérification, pas de correctif.
-2. Appliquer avec `Edit`, dans le fil principal, en suivant les conventions du
-   projet (composants existants, i18n, typage).
-3. Construire et lancer les tests du projet (`commands` de `detect_stack.py`).
-   Un échec arrête le lot.
-4. Servir la construction en local et relancer la mesure de l'étape 3 sur les
-   URL touchées ; `compare_runs.py` contre la mesure précédente. Code 1 =
-   régression : annuler ou corriger avant d'aller plus loin.
-5. Commiter le lot sur la branche de travail, message qui dit *pourquoi*.
+1. For each finding in the batch, write the check that would prove the fix
+   failed (`verify_check`). No check, no fix.
+2. Apply with `Edit`, in the main thread, following the project's conventions
+   (existing components, i18n, typing).
+3. Build and run the project's tests (`commands` from `detect_stack.py`). A
+   failure stops the batch.
+4. Serve the build locally and re-run the step 3 measurement on the touched
+   URLs; `compare_runs.py` against the previous measurement. Exit code 1 =
+   regression: revert or fix before going further.
+5. Commit the batch on the working branch, with a message that says *why*.
 
-## 1. Indexation — ce qui empêche d'être trouvé
+## 1. Indexing — what prevents being found
 
-| Constat | Correctif | Ne jamais |
+| Finding | Fix | Never |
 |---|---|---|
-| `noindex` sur une page qui doit ranker | Retirer la directive (balise, en-tête `X-Robots-Tag`, `robots` de la config) | Retirer un `noindex` sans demander : il peut être voulu (préproduction, page privée) |
-| robots.txt injoignable (5xx, 429, réseau) | Côté hébergement : c'est une surface `Hosting/DNS` | Le confondre avec un robots.txt absent : RFC 9309 §2.3.1.4, le robot suppose un blocage complet |
-| robots.txt qui bloque un robot de recherche | Corriger le groupe concerné ; un jeton `User-agent` se compare **entier** | Bloquer ou débloquer les robots d'**entraînement** sans demander : c'est un choix de licence |
-| Canonique manquante ou vers un autre site | Canonique absolue, auto-référente, résolue contre `<base href>` | Pointer vers une variante qui redirige |
-| Sitemap absent ou incomplet | Générer depuis les routes, `lastmod` réels seulement | Inventer des `lastmod` ou y mettre des URL en `noindex` |
+| `noindex` on a page that should rank | Remove the directive (tag, `X-Robots-Tag` header, `robots` in config) | Remove a `noindex` without asking: it may be intended (staging, private page) |
+| robots.txt unreachable (5xx, 429, network) | On the hosting side: it is a `Hosting/DNS` surface | Confuse it with a missing robots.txt: RFC 9309 §2.3.1.4, the crawler assumes a full block |
+| robots.txt blocking a search crawler | Fix the group concerned; a `User-agent` token is compared **whole** | Block or unblock **training** crawlers without asking: it is a licensing choice |
+| Missing canonical, or pointing to another site | Absolute, self-referencing canonical, resolved against `<base href>` | Point to a variant that redirects |
+| Missing or incomplete sitemap | Generate from the routes, real `lastmod` only | Invent `lastmod` values or list `noindex` URLs |
 
-## 2. Rendu
+## 2. Rendering
 
-Une page dont le contenu n'existe qu'après JavaScript est vide pour les robots
-d'IA. Passer en rendu serveur ou statique. Correctif d'architecture : demander
-avant, c'est rarement un petit lot.
+A page whose content only exists after JavaScript is empty to AI crawlers.
+Move to server-side or static rendering. Architecture fix: ask first, it is
+rarely a small batch.
 
-## 3. Métadonnées
+## 3. Metadata
 
-Titre (50-60 caractères comme repère d'affichage, pas comme règle Google),
-méta description, un H1, `lang`, `viewport`, `charset`, Open Graph. Écrire à
-partir du contenu réel de la page ; **jamais** de chiffre, de prix ou de
-promesse que la page ne porte pas.
+Title (50-60 characters as a display guide, not a Google rule), meta
+description, one H1, `lang`, `viewport`, `charset`, Open Graph. Write from the
+page's actual content; **never** a number, price or promise the page does not
+carry.
 
-## 4. Données structurées
+## 4. Structured data
 
-Charger `seo-schema`. Types d'après ce que la page montre ; **faits vérifiés
-seulement** — un prix, une note, un nombre d'avis ou une adresse non confirmés
-restent `TO CONFIRM` et ne partent pas en production. `FAQPage` et `HowTo` ne
-donnent plus de résultat enrichi : ne pas les ajouter pour cela.
+Load `seo-schema`. Types follow what the page shows; **verified facts only** —
+an unconfirmed price, rating, review count or address stays `TO CONFIRM` and
+does not go to production. `FAQPage` and `HowTo` no longer yield rich results:
+do not add them for that.
 
 ## 5. Images
 
-`alt` descriptif sur les images de **contenu** ; `alt=""` sur les décoratives
-(c'est le balisage correct, pas un manque) ; pixels de suivi exclus. `width`
-et `height`, `loading="lazy"` hors de l'image principale, formats modernes si
-la pile les sert.
+Descriptive `alt` on **content** images; `alt=""` on decorative ones (that is
+correct markup, not a gap); tracking pixels excluded. `width` and `height`,
+`loading="lazy"` except on the main image, modern formats if the stack serves
+them.
 
-## 6. Recherche IA
+## 6. AI search
 
-Un constat par capacité de robot, jamais un verdict global : citation
-(`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`), entraînement (`GPTBot`,
-`ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`), lecture à la
-demande (`Claude-User`). `llms.txt` est une information, pas un levier de
-citation : ne le recommander que si on le demande.
+One finding per crawler capability, never a global verdict: citation
+(`OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`), training (`GPTBot`,
+`ClaudeBot`, `CCBot`, `Google-Extended`, `Applebot-Extended`), on-demand
+reading (`Claude-User`). `llms.txt` is information, not a citation lever: only
+recommend it when asked.
 
 ## 7. Performance
 
-Image LCP préchargée (`fetchpriority="high"`), polices, scripts bloquants,
-`bfcache` (pas de gestionnaire `unload`). Mesurer avant/après ; sans Chromium,
-déclarer non mesuré.
+Preloaded LCP image (`fetchpriority="high"`), fonts, render-blocking scripts,
+`bfcache` (no `unload` handler). Measure before/after; without Chromium,
+declare it not measured.
 
-## 8. Contenu
+## 8. Content
 
-Le skill **ne publie pas** de texte au nom du propriétaire. Il produit des
-brouillons marqués (`seo-content-brief`, `seo-content`) dans `<run>/drafts/`,
-avec les questions à trancher. Liens internes : seulement entre pages
-existantes, ancre descriptive.
+The skill **does not publish** text on the owner's behalf. It produces labeled
+drafts (`seo-content-brief`, `seo-content`) in `<run>/drafts/`, with the open
+questions. Internal links: only between existing pages, descriptive anchor.
 
-## Où vivent les surfaces, par pile
+## Where the surfaces live, per stack
 
-| Pile | Métadonnées | robots / sitemap | JSON-LD |
+| Stack | Metadata | robots / sitemap | JSON-LD |
 |---|---|---|---|
-| Next.js (app/) | `export const metadata` / `generateMetadata` dans `layout.tsx` et `page.tsx` | `app/robots.ts`, `app/sitemap.ts` | `<script type="application/ld+json">` dans la page |
-| Next.js (pages/) | `next/head` dans `_app`, `_document` ou la page | `public/robots.txt`, `next-sitemap` | idem |
-| Nuxt | `useSeoMeta`, `useHead`, `app.head` dans `nuxt.config` | `@nuxtjs/robots`, `@nuxtjs/sitemap` | `useHead({ script: [...] })` |
-| Astro | `<head>` du layout, props de page | `public/robots.txt`, `@astrojs/sitemap` | `<script type="application/ld+json" set:html=…>` |
-| SvelteKit | `<svelte:head>` | `static/robots.txt`, route `sitemap.xml/+server.ts` | idem dans `<svelte:head>` |
-| Hugo | `layouts/partials/head.html`, front-matter | `layouts/robots.txt` (`enableRobotsTXT`), sitemap intégré | partial dédié |
+| Next.js (app/) | `export const metadata` / `generateMetadata` in `layout.tsx` and `page.tsx` | `app/robots.ts`, `app/sitemap.ts` | `<script type="application/ld+json">` in the page |
+| Next.js (pages/) | `next/head` in `_app`, `_document` or the page | `public/robots.txt`, `next-sitemap` | same |
+| Nuxt | `useSeoMeta`, `useHead`, `app.head` in `nuxt.config` | `@nuxtjs/robots`, `@nuxtjs/sitemap` | `useHead({ script: [...] })` |
+| Astro | layout `<head>`, page props | `public/robots.txt`, `@astrojs/sitemap` | `<script type="application/ld+json" set:html=…>` |
+| SvelteKit | `<svelte:head>` | `static/robots.txt`, `sitemap.xml/+server.ts` route | same, in `<svelte:head>` |
+| Hugo | `layouts/partials/head.html`, front matter | `layouts/robots.txt` (`enableRobotsTXT`), built-in sitemap | dedicated partial |
 | Jekyll | `_includes/head.html`, `jekyll-seo-tag` | `robots.txt`, `jekyll-sitemap` | `_includes` |
-| WordPress | thème ou extension SEO | extension SEO | extension ; **demander** avant de toucher un thème en production |
-| Statique | chaque `.html` | fichiers à la racine | dans chaque page |
+| WordPress | theme or SEO plugin | SEO plugin | plugin; **ask** before touching a production theme |
+| Static | each `.html` | files at the root | in each page |

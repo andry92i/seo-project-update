@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Lire un dépôt pour savoir où vit son SEO, avant de le modifier.
+"""Read a repository to learn where its SEO lives, before changing it.
 
-Sortie JSON sur stdout :
-  framework   — la pile reconnue (next-app, next-pages, nuxt, astro, …, static)
-  commands    — build / dev / start déclarés
-  site_url    — l'URL publique trouvée dans la configuration, si elle y est
-  surfaces    — pour chaque surface SEO, les fichiers qui la portent
-  git         — branche courante et état de l'arbre
-  notes       — ce que la détection n'a pas pu trancher
+JSON output on stdout:
+  framework   — the detected stack (next-app, next-pages, nuxt, astro, …, static)
+  commands    — declared build / dev / start
+  site_url    — the public URL found in the configuration, if any
+  surfaces    — for each SEO surface, the files that carry it
+  git         — current branch and tree state
+  notes       — what detection could not settle
 
-Aucune écriture, aucun réseau. Usage : detect_stack.py [racine] [--max-files N]
+No writes, no network. Usage: detect_stack.py [root] [--max-files N]
 """
 from __future__ import annotations
 
@@ -24,12 +24,12 @@ SKIP_DIRS = {
     "dist", "build", "out", "public/build", "vendor", ".vercel", ".turbo", "coverage",
     "__pycache__", ".venv", "venv", "generated", ".cache", "resources/_gen",
 }
-# Dossiers qui parlent de SEO sans en porter : documentation, tests, jeux d'essai.
-# Les compter faisait désigner CLAUDE.md ou un analyseur comme « surface robots ».
+# Folders that talk about SEO without carrying it: documentation, tests, fixtures.
+# Counting them pointed at CLAUDE.md or an analyzer as the "robots surface".
 NON_SURFACE_PARTS = {"docs", "doc", "test", "tests", "__tests__", "e2e", "fixtures", "__fixtures__",
                      "spec", "specs", "examples", "stories", "storybook", "research", "scripts"}
-# Extensions de gabarit ou de code de rendu. Le Markdown n'en est pas : il porte
-# du contenu (son front-matter est lu par la pile, pas écrit à la main en HTML).
+# Template or rendering-code extensions. Markdown is not one: it carries
+# content (its front matter is read by the stack, not hand-written as HTML).
 TEMPLATE_EXT = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte", ".astro",
                 ".html", ".htm", ".njk", ".liquid", ".hbs", ".php", ".erb", ".py", ".rb"}
 TEXT_EXT = {
@@ -38,7 +38,7 @@ TEXT_EXT = {
     ".rb", ".erb", ".toml", ".yaml", ".yml", ".json", ".txt", ".xml",
 }
 
-# Chaque surface : motifs de contenu et motifs de nom de fichier.
+# Each surface: content patterns and file-name patterns.
 SURFACES: dict[str, dict[str, list[str]]] = {
     "metadata": {
         "content": [r"generateMetadata\s*\(", r"export\s+const\s+metadata\b", r"<Head\b", r"useHead\s*\(",
@@ -102,7 +102,7 @@ def detect_framework(root: Path, pkg: dict) -> tuple[str, list[str]]:
                       for d in ("app", "src/app"))
         pages_dir = (root / "pages").is_dir() or (root / "src/pages").is_dir()
         if app_dir and pages_dir:
-            notes.append("Next.js avec app/ et pages/ : les métadonnées vivent aux deux endroits.")
+            notes.append("Next.js with both app/ and pages/: metadata lives in both places.")
         return ("next-app" if app_dir else "next-pages"), notes
     for dep, name in (("nuxt", "nuxt"), ("astro", "astro"), ("gatsby", "gatsby"), ("@remix-run/react", "remix"),
                       ("@react-router/dev", "react-router"), ("@sveltejs/kit", "sveltekit"),
@@ -110,7 +110,7 @@ def detect_framework(root: Path, pkg: dict) -> tuple[str, list[str]]:
                       ("@angular/core", "angular"), ("vue", "vue-spa"), ("react", "react-spa")):
         if dep in deps:
             if name.endswith("-spa"):
-                notes.append("Application monopage : le HTML servi peut être vide sans rendu serveur — vérifier le rendu avant tout.")
+                notes.append("Single-page application: the served HTML may be empty without server rendering — check rendering first.")
             return name, notes
     if any((root / f).exists() for f in ("hugo.toml", "hugo.yaml", "config.toml")) and (root / "content").is_dir():
         return "hugo", notes
@@ -124,12 +124,12 @@ def detect_framework(root: Path, pkg: dict) -> tuple[str, list[str]]:
         return "rails", notes
     if (root / "index.html").exists() or (root / "public/index.html").exists():
         return "static", notes
-    notes.append("Aucune pile reconnue : demander où vivent les gabarits HTML.")
+    notes.append("No known stack: ask where the HTML templates live.")
     return "unknown", notes
 
 
 def find_site_url(root: Path, pkg: dict) -> tuple[str | None, str | None]:
-    """L'URL publique déclarée quelque part dans la configuration."""
+    """The public URL declared somewhere in the configuration."""
     if isinstance(pkg.get("homepage"), str) and pkg["homepage"].startswith("http"):
         return pkg["homepage"], "package.json homepage"
     probes = [
@@ -195,8 +195,8 @@ def main() -> int:
             if by_name or by_content:
                 surfaces[surface].append(rel)
 
-    # Les gabarits et les routes d'abord : c'est là qu'une surface SEO se pose.
-    # Le reste (bibliothèques, utilitaires) peut ne faire qu'en parler.
+    # Templates and routes first: that is where an SEO surface is set.
+    # The rest (libraries, utilities) may only mention it.
     render_hint = re.compile(r"(^|/)(app|pages|routes|layouts?|components|templates|views|themes|_includes|_layouts|partials)(/|$)|(layout|page|head|seo|meta)[^/]*\.\w+$", re.I)
     for surface in surfaces:
         surfaces[surface].sort(key=lambda rel: (0 if render_hint.search(rel) else 1, rel.count("/"), rel))
@@ -211,10 +211,10 @@ def main() -> int:
 
     site_url, site_url_source = find_site_url(root, pkg)
     if not site_url:
-        notes.append("Aucune URL publique trouvée : la demander, ou n'auditer que le rendu local.")
+        notes.append("No public URL found: ask for it, or audit only the local build.")
     for surface in ("robots", "sitemap", "structured_data", "canonical"):
         if not surfaces[surface]:
-            notes.append(f"Aucun fichier ne porte « {surface} » : surface absente ou générée ailleurs (CMS, CDN).")
+            notes.append(f"No file carries the {surface} surface: missing, or generated elsewhere (CMS, CDN).")
 
     print(json.dumps({
         "root": str(root),

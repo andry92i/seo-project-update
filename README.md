@@ -1,13 +1,13 @@
 # seo-project-update
 
-Un plugin Claude Code qui met à jour le SEO d'un projet de bout en bout : il lit
-le dépôt, mesure le site en ligne et le rendu local, délègue le diagnostic aux
-20 agents de [claude-seo](https://github.com/AgriciDaniel/claude-seo), applique
-les correctifs dans le code lot par lot, et prouve chacun avant/après.
+A Claude Code plugin that updates a project's SEO end to end: it reads the
+repository, measures the live site and the local build, delegates the
+diagnosis to the 20 agents of [claude-seo](https://github.com/AgriciDaniel/claude-seo),
+applies the fixes in the code batch by batch, and proves each one before/after.
 
-## Installer
+## Install
 
-Dans Claude Code :
+In Claude Code:
 
 ```
 /plugin marketplace add AgriciDaniel/claude-seo
@@ -15,37 +15,42 @@ Dans Claude Code :
 /plugin install seo-project-update@seo-project-update
 ```
 
-claude-seo s'installe avec lui (dépendance déclarée).
+claude-seo is installed with it (declared dependency).
 
-## Lancer
+## Run
 
-Dans le dossier du projet à mettre à jour :
+In the folder of the project to update:
 
 ```
-/seo-project-update https://votre-site.fr
+/seo-project-update https://your-site.com
 ```
 
-Options : `--scope=technical|content|ai`, `--dry-run` (plan sans
-modification), `--verify-only` (remesure seule).
+Options: `--scope=technical|content|ai`, `--dry-run` (plan without changes),
+`--verify-only` (re-measure only).
 
-## Sans le plugin
+The skill is written in English for the model, but it talks to you and writes
+its reports in the language you use.
 
-Le dossier `skills/seo-project-update/` fonctionne aussi copié seul dans
-`~/.claude/skills/` : à la première exécution, il clone claude-seo v3.0.0 dans
-`~/.claude/claude-seo` et lance les agents à partir de leurs fichiers.
+## Without the plugin
 
-## Prérequis
+The `skills/seo-project-update/` folder also works copied on its own into
+`~/.claude/skills/`: on first run it clones claude-seo v3.0.0 into
+`~/.claude/claude-seo` and launches the agents from their files.
 
-Python 3.10+, Git. Chromium (installé par claude-seo) pour le rendu JavaScript,
-les captures et Lighthouse ; sans lui, ces mesures sont déclarées non faites.
+## Requirements
+
+Python 3.10+, Git. Chromium (installed by claude-seo) for JavaScript
+rendering, screenshots and Lighthouse; without it, those measurements are
+declared not done.
 
 ## Tests
 
-`python3 skills/seo-project-update/scripts/selftest.py` vérifie la fusion des
-constats et la comparaison avant/après sur des données synthétiques.
+`python3 skills/seo-project-update/scripts/selftest.py` checks the finding
+merge and the before/after comparison on synthetic data.
 
-## Crédits
+## Credits
 
-Diagnostic : [claude-seo](https://github.com/AgriciDaniel/claude-seo) d'AgriciDaniel
-(MIT), installé comme dépendance et jamais recopié ici. Méthode (réfutabilité,
-non-mesuré déclaré, capacité, avant/après) reprise de Better Claude SEO.
+Diagnosis: [claude-seo](https://github.com/AgriciDaniel/claude-seo) by
+AgriciDaniel (MIT), installed as a dependency and never copied here. Method
+(falsifiability, declared not-measured, capacity, before/after) taken from
+Better Claude SEO.

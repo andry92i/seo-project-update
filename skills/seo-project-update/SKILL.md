@@ -1,242 +1,236 @@
 ---
 name: seo-project-update
-description: Met à jour le SEO d'un projet de bout en bout dans Claude Code. Lit le dépôt (pile, fichiers qui portent métadonnées, robots, sitemap, JSON-LD, images), mesure le site en ligne et le rendu local avec les outils de claude-seo, délègue le diagnostic aux 20 agents seo-* en parallèle, fusionne leurs constats en un plan ordonné par ce qui débloque et calibré sur la capacité réelle, puis applique dans le code, lot par lot, ce qui relève du code — chaque lot construit, revérifié, comparé avant/après et commité sur une branche. Ce qui n'est pas dans le code (hébergement, comptes hors site) part dans un plan d'action. Rien d'inventé, rien de poussé sans accord. À lancer explicitement par /seo-project-update.
-argument-hint: "[url-en-ligne] [--scope=full|technical|content|ai] [--dry-run] [--verify-only]"
+description: Updates a project's SEO end to end inside Claude Code. Reads the repository (stack, files that carry metadata, robots, sitemap, JSON-LD, images), measures the live site and the local build with claude-seo's tools, delegates the diagnosis to the 20 seo-* agents in parallel, merges their findings into a plan ordered by what unblocks the most and sized to the real capacity, then applies in the code, batch by batch, whatever belongs to the code — each batch built, re-measured, compared before/after and committed on a branch. What is not in the code (hosting, off-site accounts) goes into an action plan. Nothing invented, nothing pushed without consent. Run it explicitly with /seo-project-update.
+argument-hint: "[live-url] [--scope=full|technical|content|ai] [--dry-run] [--verify-only]"
 disable-model-invocation: true
 license: MIT
 metadata:
-  sources: "AgriciDaniel/claude-seo v3.0.0 (MIT), https://github.com/AgriciDaniel/claude-seo ; méthode reprise du moteur Better Claude SEO"
+  sources: "AgriciDaniel/claude-seo v3.0.0 (MIT), https://github.com/AgriciDaniel/claude-seo; method taken from the Better Claude SEO engine"
 ---
 
-# Mise à jour SEO d'un projet
+# Project SEO update
 
-Diagnostiquer avec claude-seo, appliquer dans le code, prouver chaque
-correctif. `/seo audit` produit un rapport et un kit de correctifs à coller ;
-ce skill va jusqu'au commit, et vérifie ce qu'il a posé.
+Diagnose with claude-seo, apply in the code, prove every fix. `/seo audit`
+produces a report and a fix kit to paste; this skill goes all the way to the
+commit, and verifies what it changed.
 
-Arguments reçus : `$ARGUMENTS`
+Arguments received: `$ARGUMENTS`
 
-- `url-en-ligne` — l'URL publique du projet. Sans elle, la prendre dans la
-  configuration (`detect_stack.py`) ou la demander ; à défaut, n'auditer que le
-  rendu local et le déclarer.
-- `--scope` — `full` par défaut. `technical` (lots 1-3, 7), `content` (lots
-  3, 8), `ai` (lot 6) restreignent les agents et les lots.
-- `--dry-run` — s'arrêter après le plan (étape 5) : rien n'est modifié.
-- `--verify-only` — recontrôle : étapes 1 et 3, puis `compare_runs.py`
-  contre le dernier `after/plan.json`.
+- `live-url` — the project's public URL. Without it, take it from the
+  configuration (`detect_stack.py`) or ask for it; failing that, audit only the
+  local build and say so.
+- `--scope` — `full` by default. `technical` (batches 1-3, 7), `content`
+  (batches 3, 8), `ai` (batch 6) narrow the agents and the batches.
+- `--dry-run` — stop after the plan (step 5): nothing is modified.
+- `--verify-only` — re-check: steps 1 and 3, then `compare_runs.py` against the
+  latest `after/plan.json`.
 
-## Règles permanentes
+## Standing rules
 
-Elles valent jusqu'à la fin de la tâche ; le skill n'est pas relu en route.
+They hold until the end of the task; the skill is not re-read along the way.
 
-- **La méthode de `references/method.md` ne se négocie pas** : chaque
-  recommandation dit ce qui la réfuterait ; ce qui n'est pas mesuré est
-  déclaré, jamais estimé ; aucun prix, note, nombre d'avis, date ou
-  statistique inventé — sinon `TO CONFIRM` ; un robot d'IA ne gouverne qu'une
-  capacité.
-- **Les agents diagnostiquent, le fil principal modifie.** Aucun agent seo-*
-  n'a `Edit`. Toute modification du dépôt se fait ici, avec `Edit`, après
-  accord sur le plan.
-- **Lecture seule hors du dépôt.** Ne jamais écrire dans la Search Console,
-  Analytics, un CMS en production ou un compte tiers. Ne jamais pousser, ouvrir
-  de PR ni déployer sans accord explicite dans la conversation.
-- **Une régression arrête tout.** `compare_runs.py` sort en code 1 quand un
-  constat bloquant apparaît ou s'aggrave : corriger ou annuler le lot avant le
-  suivant.
-- **Le crawl reste poli** : robots.txt respecté, une requête à la fois dès
-  qu'un pare-feu répond 403/429, jamais de contournement.
-- **Chaque commande amont** commence par les lignes `export` de l'étape 1 —
-  le shell ne garde pas l'environnement d'un appel à l'autre.
+- **Speak the user's language.** Questions, the plan, the summary and
+  `SEO-UPDATE-REPORT.md` / `ACTION-PLAN.md` are written in the language the
+  user writes in. Commit messages follow the project's existing convention.
+- **The method in `references/method.md` is not negotiable**: every
+  recommendation states what would refute it; what is not measured is
+  declared, never estimated; no invented price, rating, review count, date or
+  statistic — use `TO CONFIRM` instead; an AI crawler governs only one
+  capability.
+- **Agents diagnose, the main thread edits.** No seo-* agent has `Edit`. Every
+  change to the repository happens here, with `Edit`, after the plan is
+  approved.
+- **Read-only outside the repository.** Never write to Search Console,
+  Analytics, a production CMS or any third-party account. Never push, open a
+  PR or deploy without explicit consent in the conversation.
+- **A regression stops everything.** `compare_runs.py` exits with code 1 when a
+  blocking finding appears or worsens: fix or revert the batch before the next
+  one.
+- **The crawl stays polite**: robots.txt is honored, one request at a time as
+  soon as a firewall answers 403/429, never a workaround.
+- **Every upstream command** starts with the `export` lines from step 1 — the
+  shell does not keep its environment from one call to the next.
 
-Variables de travail : `SK` = `${CLAUDE_SKILL_DIR}` (dossier de ce skill, où
-qu'il soit installé), `RUN` = `seo-update/<AAAA-MM-JJ>` à la
-racine du projet.
+Working variables: `SK` = `${CLAUDE_SKILL_DIR}` (this skill's folder, wherever
+it is installed), `RUN` = `seo-update/<YYYY-MM-DD>` at the project root.
 
-## Étape 1 — Préparer
+## Step 1 — Prepare
 
-1. Lancer `bash "$SK/scripts/preflight.sh" .`. Il trouve claude-seo (plugin
-   installé, `vendor/claude-seo` du projet, `~/.claude/claude-seo`), sinon le
-   **clone** depuis `github.com/AgriciDaniel/claude-seo`, épinglé sur la
-   version essayée (v3.0.0). Il monte son runtime Python si besoin (environ
-   20 s) et imprime `CLAUDE_PLUGIN_ROOT=…`, `SEO_LAUNCHER=…`,
+1. Run `bash "$SK/scripts/preflight.sh" .`. It finds claude-seo (installed
+   plugin, the project's `vendor/claude-seo`, `~/.claude/claude-seo`), or else
+   **clones** it from `github.com/AgriciDaniel/claude-seo`, pinned to the
+   version this skill was tested on (v3.0.0). It sets up its Python runtime if
+   needed (about 20 s) and prints `CLAUDE_PLUGIN_ROOT=…`, `SEO_LAUNCHER=…`,
    `SEO_BROWSER_READY=…`.
-   - Code 3 : ni installé ni clonable (réseau). Proposer
-     `/plugin marketplace add AgriciDaniel/claude-seo`, puis s'arrêter.
-   - Ces variables sont **indispensables**, et elles **remplacent** celle que
-     Claude Code pose : dans un plugin, `CLAUDE_PLUGIN_ROOT` désigne le plugin
-     qui lance ce skill, pas claude-seo. Sans l'export, chaque appel
-     `${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo` des agents échoue.
-   - **Où sont les agents et compétences seo-*.** Installés avec le plugin
-     claude-seo, ils figurent dans la liste des agents, parfois préfixés
-     (`claude-seo:seo-technical`) : employer le nom tel que la liste le donne.
-     S'ils n'y figurent pas (claude-seo seulement cloné), lancer un agent
-     `general-purpose` dont le prompt commence par le corps de
-     `$CLAUDE_PLUGIN_ROOT/agents/<nom>.md`, et lire
-     `$CLAUDE_PLUGIN_ROOT/skills/<nom>/SKILL.md` au lieu de charger la
-     compétence. Le dire dans le rapport.
-2. `SEO_BROWSER_READY=no` : rendu JavaScript, captures et Lighthouse local
-   seront **non mesurés**. Le noter pour le rapport ; ne pas le cacher.
-3. État Git : arbre propre exigé avant toute modification. Arbre sale → le
-   dire et demander (mettre de côté, commiter, ou continuer en `--dry-run`).
-   Créer la branche `seo/update-<date>` depuis la branche courante.
-4. Créer `RUN/`, et proposer d'ajouter `seo-update/` au `.gitignore` du projet.
+   - Exit code 3: neither installed nor clonable (network). Suggest
+     `/plugin marketplace add AgriciDaniel/claude-seo`, then stop.
+   - These variables are **required**, and they **override** the one Claude
+     Code sets: inside a plugin, `CLAUDE_PLUGIN_ROOT` points to the plugin that
+     runs this skill, not to claude-seo. Without the export, every
+     `${CLAUDE_PLUGIN_ROOT}/scripts/claude-seo` call from the agents fails.
+   - **Where the seo-* agents and skills are.** Installed with the claude-seo
+     plugin, they appear in the agent list, sometimes prefixed
+     (`claude-seo:seo-technical`): use the name exactly as the list gives it.
+     If they are not listed (claude-seo only cloned), launch a
+     `general-purpose` agent whose prompt starts with the body of
+     `$CLAUDE_PLUGIN_ROOT/agents/<name>.md`, and read
+     `$CLAUDE_PLUGIN_ROOT/skills/<name>/SKILL.md` instead of loading the skill.
+     Say so in the report.
+2. `SEO_BROWSER_READY=no`: JavaScript rendering, screenshots and local
+   Lighthouse will be **not measured**. Note it for the report; do not hide it.
+3. Git state: a clean tree is required before any change. Dirty tree → say so
+   and ask (stash, commit, or continue with `--dry-run`). Create the branch
+   `seo/update-<date>` from the current branch.
+4. Create `RUN/`, and offer to add `seo-update/` to the project's `.gitignore`.
 
-## Étape 2 — Comprendre le projet
+## Step 2 — Understand the project
 
-1. `python3 "$SK/scripts/detect_stack.py" . > "$RUN/project.json"` : pile,
-   commandes `build`/`dev`/`start`, URL publique déclarée, fichiers par
-   surface SEO, état Git.
-2. **Lire** les premiers fichiers de chaque surface pour confirmer : la
-   détection est une heuristique (un utilitaire qui *mentionne* `robots` n'est
-   pas la surface robots). Retenir où se posent titres, descriptions,
-   canoniques, robots, sitemap, JSON-LD, images, `hreflang`.
-3. Repérer les conventions à respecter en modifiant : composants de tête
-   existants, i18n (une chaîne visible va dans les catalogues de traduction si
-   le projet en a), typage, tests.
-4. Construire et servir le projet en local (`commands.build` puis `start` ou
-   `preview`, en arrière-plan) ; noter le port. Échec de construction : le
-   signaler, continuer sur l'URL en ligne seule, et ne rien appliquer tant que
-   la construction ne passe pas.
-5. Demander, en une question groupée, ce que le code ne dit pas : type
-   d'activité si ambigu (local, e-commerce, éditeur, SaaS), **capacité**
-   (heures par semaine, ressource de développement), pages qui ne doivent pas
-   être indexées, faits à ne jamais affirmer.
+1. `python3 "$SK/scripts/detect_stack.py" . > "$RUN/project.json"`: stack,
+   `build`/`dev`/`start` commands, declared public URL, files per SEO surface,
+   Git state.
+2. **Read** the top files of each surface to confirm: detection is a heuristic
+   (a utility that *mentions* `robots` is not the robots surface). Note where
+   titles, descriptions, canonicals, robots, sitemap, JSON-LD, images and
+   `hreflang` are set.
+3. Spot the conventions to follow when editing: existing head components, i18n
+   (a visible string goes into the translation catalogs if the project has
+   them), typing, tests.
+4. Build and serve the project locally (`commands.build` then `start` or
+   `preview`, in the background); note the port. Build failure: report it,
+   continue with the live URL only, and apply nothing until the build passes.
+5. Ask, in one grouped question, what the code does not say: business type if
+   ambiguous (local, e-commerce, publisher, SaaS), **capacity** (hours per
+   week, development resource), pages that must not be indexed, facts never to
+   assert.
 
-## Étape 3 — Mesurer (base de référence)
+## Step 3 — Measure (baseline)
 
-Tout sous `RUN/raw/`, une seule fois — les agents relisent ce corpus au lieu
-de refaire les requêtes. Chaque commande précédée des `export` de l'étape 1.
+Everything under `RUN/raw/`, once — agents re-read this corpus instead of
+repeating the requests. Each command preceded by the step 1 `export` lines.
 
-1. URL en ligne : `crawl_site.py <url> --output RUN/raw/crawl-summary.json
-   --json` (100 pages par défaut). Lire `meta` : `crawl_blocked_reason`
-   renseigné → arrêter et dire pourquoi, ne rien noter ; crawl partiel →
-   le dire, les comptes deviennent des bornes basses.
-2. `sitemap_discovery.py <url> --json`, robots.txt, `render_page.py` sur la
-   page d'accueil si `SEO_BROWSER_READY=yes`.
-3. `page_checks.py --url <page> --json > RUN/raw/page-<slug>.json` sur la page
-   d'accueil et les 10 à 20 pages les plus importantes du crawl (gabarits
-   différents d'abord : accueil, liste, détail, article, contact).
-4. Rendu local : mêmes `page_checks.py` sur `http://127.0.0.1:<port>/…`, avec
-   `export CLAUDE_SEO_LOCAL_TARGETS=127.0.0.1:<port>` (sinon l'outil refuse une
-   cible locale). C'est ce rendu-là que les lots modifieront.
-5. Base de dérive : `drift_baseline.py <url> --skip-cwv` sur l'accueil et 2-3
-   gabarits clés.
-6. Mode `--verify-only` : s'arrêter ici, `merge_findings.py RUN/raw --out
-   RUN/after`, puis `compare_runs.py <dernier after/plan.json> RUN/after/plan.json`,
-   et rendre le résultat.
+1. Live URL: `crawl_site.py <url> --output RUN/raw/crawl-summary.json --json`
+   (100 pages by default). Read `meta`: `crawl_blocked_reason` set → stop and
+   say why, score nothing; partial crawl → say so, counts become lower bounds.
+2. `sitemap_discovery.py <url> --json`, robots.txt, `render_page.py` on the
+   home page if `SEO_BROWSER_READY=yes`.
+3. `page_checks.py --url <page> --json > RUN/raw/page-<slug>.json` on the home
+   page and the 10 to 20 most important pages of the crawl (different templates
+   first: home, listing, detail, article, contact).
+4. Local build: the same `page_checks.py` on `http://127.0.0.1:<port>/…`, with
+   `export CLAUDE_SEO_LOCAL_TARGETS=127.0.0.1:<port>` (otherwise the tool
+   refuses a local target). This is the build the batches will change.
+5. Drift baseline: `drift_baseline.py <url> --skip-cwv` on the home page and
+   2-3 key templates.
+6. `--verify-only` mode: stop here, `merge_findings.py RUN/raw --out
+   RUN/after`, then `compare_runs.py <latest after/plan.json>
+   RUN/after/plan.json`, and report the result.
 
-## Étape 4 — Diagnostiquer en parallèle
+## Step 4 — Diagnose in parallel
 
-Choisir les agents selon `references/agents-and-skills.md` (toujours :
+Pick the agents from `references/agents-and-skills.md` (always:
 `seo-technical`, `seo-content`, `seo-schema`, `seo-sitemap`,
 `seo-performance`, `seo-geo`, `seo-agentic`, `seo-cluster`, `seo-sxo`,
-`seo-backlinks` ; selon les signaux : `seo-local`, `seo-maps`, `seo-google`,
+`seo-backlinks`; depending on signals: `seo-local`, `seo-maps`, `seo-google`,
 `seo-ecommerce`, `seo-drift`, `seo-posthog`, `seo-dataforseo`, `seo-visual`).
-`--scope` restreint la liste.
+`--scope` narrows the list.
 
-- **Les lancer tous dans un seul message, en premier plan** : en arrière-plan
-  un sous-agent perd la plupart de ses outils.
-- **Chaque prompt se suffit à lui-même** — l'agent ne voit pas la
-  conversation. Y mettre : l'URL ; `output_dir=RUN` ; les lignes `export`
-  (dont `CLAUDE_SEO_LOCAL_TARGETS` si le rendu local est en jeu) ; le type
-  d'activité ; la pile et les fichiers de surface pertinents pour lui ; la
-  consigne de lire `RUN/raw/` avant toute requête ; la consigne d'écrire
-  `RUN/findings/<agent>.md` et `RUN/findings/<agent>.json`, chaque constat avec
+- **Launch them all in one message, in the foreground**: in the background a
+  sub-agent loses most of its tools.
+- **Each prompt is self-contained** — the agent does not see the conversation.
+  Include: the URL; `output_dir=RUN`; the `export` lines (including
+  `CLAUDE_SEO_LOCAL_TARGETS` if the local build is involved); the business
+  type; the stack and the surface files relevant to it; the instruction to read
+  `RUN/raw/` before any request; the instruction to write
+  `RUN/findings/<agent>.md` and `RUN/findings/<agent>.json`, each finding with
   `id`, `title`, `severity`, `surface` (`Codebase/CMS`, `Off-Site Accounts`,
-  `Hosting/DNS`), `recommendation`, `verify_check`, `urls` ; l'interdiction de
-  modifier le dépôt et d'inventer un fait.
-- Ajouter au prompt de `seo-technical`, `seo-geo` et `seo-agentic` : **un
-  constat par capacité de robot d'IA**, jamais un constat groupé. Bloquer
-  `OAI-SearchBot` ou `Claude-SearchBot` retire la citation (au moins HIGH) ;
-  bloquer `GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended` ne retire que
-  l'entraînement (INFO, ce n'est pas un défaut). Vu à l'essai : un agent a fondu
-  les trois en un INFO, ce qui cachait la perte de citation.
-- Exiger que l'agent **lance ses outils claude-seo** et cite leur sortie ; un
-  rapport tiré de la seule lecture de `RUN/raw/` le dit dans son `.md`.
-- `seo-cluster` : sans `--autocomplete`, sauf accord explicite de
-  l'utilisateur (des mots-clés partent chez des tiers).
-- `seo-dataforseo` : seulement si l'utilisateur accepte la dépense annoncée.
-- Un agent en échec : le noter dans « Non mesuré », ne pas inventer sa part.
+  `Hosting/DNS`), `recommendation`, `verify_check`, `urls`; the ban on
+  modifying the repository and on inventing any fact.
+- Add to the prompt of `seo-technical`, `seo-geo` and `seo-agentic`: **one
+  finding per AI-crawler capability**, never a grouped finding. Blocking
+  `OAI-SearchBot` or `Claude-SearchBot` removes citation (at least HIGH);
+  blocking `GPTBot`, `ClaudeBot`, `CCBot`, `Google-Extended` only removes
+  training (INFO, it is not a defect). Seen in testing: an agent merged all
+  three into one INFO, which hid the loss of citation.
+- Require the agent to **run its claude-seo tools** and quote their output; a
+  report drawn only from reading `RUN/raw/` says so in its `.md`.
+- `seo-cluster`: without `--autocomplete`, unless the user explicitly agrees
+  (keywords are sent to third parties).
+- `seo-dataforseo`: only if the user accepts the announced cost.
+- A failed agent: record it under "Not measured", do not invent its share.
 
-## Étape 5 — Planifier, et faire valider
+## Step 5 — Plan, and get approval
 
 1. `python3 "$SK/scripts/merge_findings.py" RUN/findings RUN/raw --out
-   RUN/baseline --capacity-hours <h>` : fusion par clé, surface, lot, ordre
-   « ce qui débloque, puis gravité, puis effort ». Écrit `plan.json` et
-   `PLAN.md`.
-2. Relire le plan et le corriger là où l'heuristique se trompe :
-   - **rattacher les symptômes à leur cause** (rendu côté client → contenus
-     « minces » ; `noindex` → tout le reste de la page) ;
-   - **écrire la vérification** de chaque constat marqué
-     `needs_verify_check` ; un constat qui ne peut pas en avoir n'est pas
-     appliqué ;
-   - **calibrer sur la capacité** : ce qui ne tient pas part dans
-     « Ensuite », daté.
-3. Présenter le plan en trois blocs — **dans le code** (lots 1-8 de
-   `references/edit-batches.md`), **hébergement**, **hors site** — avec, pour
-   le code, la liste des fichiers que chaque lot touchera.
-4. **Demander l'accord**, lot par lot (AskUserQuestion, choix multiple). Ce
-   qui touche une décision de l'utilisateur — retirer un `noindex`, bloquer ou
-   ouvrir un robot d'entraînement, réécrire un titre de marque — se demande
-   nommément.
-5. `--dry-run` : s'arrêter ici et livrer le plan.
+   RUN/baseline --capacity-hours <h>`: merge by concept and key, surface,
+   batch, order "what unblocks, then severity, then effort". Writes
+   `plan.json` and `PLAN.md`.
+2. Review the plan and fix it where the heuristic is wrong:
+   - **attach symptoms to their cause** (client-side rendering → "thin"
+     content; `noindex` → everything else on the page);
+   - **write the verification** for every finding marked
+     `needs_verify_check`; a finding that cannot have one is not applied;
+   - **size to capacity**: what does not fit goes to "Later", dated.
+3. Present the plan in three blocks — **in the code** (batches 1-8 of
+   `references/edit-batches.md`), **hosting**, **off-site** — with, for the
+   code, the list of files each batch will touch.
+4. **Ask for approval**, batch by batch (AskUserQuestion, multiple choice).
+   Anything that touches a user decision — removing a `noindex`, blocking or
+   allowing a training crawler, rewriting a brand title — is asked by name.
+5. `--dry-run`: stop here and deliver the plan.
 
-## Étape 6 — Appliquer, lot par lot
+## Step 6 — Apply, batch by batch
 
-Pour chaque lot accepté, dans l'ordre de `references/edit-batches.md` :
+For each approved batch, in the order of `references/edit-batches.md`:
 
-1. Charger la compétence du lot si elle produit le correctif
-   (`seo-schema` pour le JSON-LD, `seo-sitemap`, `seo-hreflang`,
-   `seo-images`, `seo-agentic` et `agentic_fix.py` pour robots/IA,
-   `seo-content` pour une dernière passe de texte).
-2. Modifier avec `Edit`, dans les fichiers identifiés à l'étape 2, en suivant
-   les conventions du projet. Faits non fournis → `TO CONFIRM`, jamais en
+1. Load the batch's skill if it produces the fix (`seo-schema` for JSON-LD,
+   `seo-sitemap`, `seo-hreflang`, `seo-images`, `seo-agentic` and
+   `agentic_fix.py` for robots/AI, `seo-content` for a final text pass).
+2. Edit with `Edit`, in the files identified in step 2, following the
+   project's conventions. Facts not provided → `TO CONFIRM`, never in
    production.
-3. Construire et lancer les tests du projet. Échec → corriger ou annuler le
-   lot.
-4. Resservir la construction, relancer `page_checks.py` sur les pages
-   touchées (rendu local), `merge_findings.py` vers `RUN/lot-<n>/`, puis
-   `compare_runs.py RUN/<précédent>/plan.json RUN/lot-<n>/plan.json`.
-   Code 1 → **régression : arrêter**, corriger ou annuler, ne pas passer au
-   lot suivant.
-5. Commiter le lot sur `seo/update-<date>` ; le message dit pourquoi (le
-   constat, la vérification passée), pas quoi.
-6. Contenu (lot 8) : brouillons dans `RUN/drafts/`, marqués, avec les
-   questions à trancher. Jamais publiés comme texte du propriétaire.
+3. Build and run the project's tests. Failure → fix or revert the batch.
+4. Re-serve the build, re-run `page_checks.py` on the touched pages (local
+   build), `merge_findings.py` into `RUN/lot-<n>/`, then
+   `compare_runs.py RUN/<previous>/plan.json RUN/lot-<n>/plan.json`.
+   Exit code 1 → **regression: stop**, fix or revert, do not move to the next
+   batch.
+5. Commit the batch on `seo/update-<date>`; the message says why (the finding,
+   the verification passed), not what.
+6. Content (batch 8): drafts in `RUN/drafts/`, labeled, with the open
+   questions. Never published as the owner's text.
 
-## Étape 7 — Vérifier l'ensemble
+## Step 7 — Verify the whole
 
-1. Refaire l'étape 3 sur le rendu local final → `RUN/after/plan.json`, puis
+1. Redo step 3 on the final local build → `RUN/after/plan.json`, then
    `compare_runs.py RUN/baseline/plan.json RUN/after/plan.json`.
-2. `drift_compare.py` sur les URL de la base de dérive, une fois en ligne.
-3. `compare_runs.py` ne compare que les sources mesurées des deux côtés : un
-   constat relevé par un agent seul sort en « non remesuré », pas en
-   « corrigé ». S'il était visé par un lot, relancer l'outil ou l'agent qui
-   l'avait relevé ; sinon il reste « non vérifié » dans le rapport.
+2. `drift_compare.py` on the drift-baseline URLs, once live.
+3. `compare_runs.py` only compares sources measured on both sides: a finding
+   raised by an agent alone comes out as "not re-measured", not "fixed". If a
+   batch targeted it, re-run the tool or agent that raised it; otherwise it
+   stays "not verified" in the report.
 
-## Étape 8 — Livrer
+## Step 8 — Deliver
 
-1. Écrire `RUN/SEO-UPDATE-REPORT.md` et `RUN/ACTION-PLAN.md` selon
-   `references/report-templates.md` — verdict, couverture et limites,
-   appliqué (fichiers, commits, vérifications), avant/après, non appliqué et
-   pourquoi, **non mesuré**, plan hébergement et hors site calibré, recontrôle
-   à 30 jours.
-2. Résumer à l'utilisateur en quelques lignes : branche, nombre de commits,
-   corrigés / restants, ce qui attend une action de sa part.
-3. **Proposer** — sans le faire — de pousser la branche, d'ouvrir une PR
-   (`seo-publish` pour un article Markdown/MDX), de capturer une nouvelle base
-   de dérive après déploiement.
+1. Write `RUN/SEO-UPDATE-REPORT.md` and `RUN/ACTION-PLAN.md` following
+   `references/report-templates.md` — verdict, coverage and limits, applied
+   (files, commits, verifications), before/after, not applied and why, **not
+   measured**, sized hosting and off-site plan, 30-day re-check.
+2. Summarize for the user in a few lines: branch, number of commits, fixed /
+   remaining, what awaits their action.
+3. **Offer** — without doing it — to push the branch, open a PR
+   (`seo-publish` for a Markdown/MDX article), capture a new drift baseline
+   after deployment.
 
-## Ressources
+## Resources
 
-- `scripts/preflight.sh` — runtime claude-seo, variables d'environnement.
-- `scripts/detect_stack.py` — pile, commandes, URL publique, surfaces SEO.
-- `scripts/merge_findings.py` — fusion des constats, surface, lot, ordre.
-- `scripts/compare_runs.py` — avant/après, règle de régression.
-- `references/agents-and-skills.md` — les 20 agents et 30 compétences, quand
-  les lancer.
-- `references/edit-batches.md` — les lots, où modifier selon la pile, quoi ne
-  jamais faire.
-- `references/method.md` — les dix règles de méthode.
-- `references/report-templates.md` — structure de `RUN/`, rapport, plan,
-  recontrôle.
+- `scripts/preflight.sh` — claude-seo runtime, environment variables.
+- `scripts/detect_stack.py` — stack, commands, public URL, SEO surfaces.
+- `scripts/merge_findings.py` — finding merge, surface, batch, order.
+- `scripts/compare_runs.py` — before/after, regression rule.
+- `scripts/selftest.py` — checks the two scripts above on synthetic data.
+- `references/agents-and-skills.md` — the 20 agents and 30 skills, when to
+  launch them.
+- `references/edit-batches.md` — the batches, where to edit per stack, what
+  never to do.
+- `references/method.md` — the ten method rules.
+- `references/report-templates.md` — `RUN/` layout, report, plan, re-check.

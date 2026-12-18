@@ -1,76 +1,73 @@
-# La méthode : ce que le skill ne négocie pas
+# The method: what the skill does not negotiate
 
-Ces règles viennent du moteur de Better Claude SEO (`src/lib/seo-engine/`,
-chacune vérifiée par une suite de tests) et convergent avec la « Honesty Gate »
-de claude-seo. Elles valent pour tout ce que le skill écrit : plan, code,
-rapport.
+These rules come from the Better Claude SEO engine (each one checked by a test
+suite there) and converge with claude-seo's "Honesty Gate". They apply to
+everything the skill writes: plan, code, report.
 
-## 1. Toute recommandation est réfutable
+## 1. Every recommendation is falsifiable
 
-Chaque constat porte ce qui prouverait qu'il est faux (`verify_check`) et un
-indicateur avancé qui dira si le correctif agit. Un constat qui n'en a pas
-n'est pas appliqué : `merge_findings.py` le marque `needs_verify_check`.
+Each finding carries what would prove it wrong (`verify_check`) and a leading
+indicator that will show whether the fix works. A finding without one is not
+applied: `merge_findings.py` marks it `needs_verify_check`.
 
-## 2. Ce qui n'est pas mesuré est déclaré
+## 2. What is not measured is declared
 
-Volumes de recherche, difficulté, positions concurrentes, profil de liens
-complet, données de terrain sans CrUX, rendu sans Chromium : déclarés dans
-une section « Non mesuré » du rapport, jamais estimés ni notés au jugé. Un
-champ inconnu vaut `null`, pas un chiffre plausible.
+Search volumes, difficulty, competitor positions, full link profile, field data
+without CrUX, rendering without Chromium: declared in a "Not measured" section
+of the report, never estimated or scored by guesswork. An unknown field is
+`null`, not a plausible number.
 
-## 3. Le plan est un graphe
+## 3. The plan is a graph
 
-Un symptôme se rattache à sa cause : un site en `noindex` n'a rien à gagner
-d'une meilleure méta description ; un rendu côté client explique la moitié des
-constats de contenu. L'ordre suit ce qui débloque, avant la gravité.
+A symptom attaches to its cause: a site in `noindex` has nothing to gain from a
+better meta description; client-side rendering explains half the content
+findings. The order follows what unblocks, before severity.
 
-## 4. Le plan tient dans la capacité réelle
+## 4. The plan fits the real capacity
 
-Demander, avant de planifier : heures par semaine, taille de l'équipe,
-ressource de développement disponible. Un plan de 40 h pour quelqu'un qui en
-a 3 n'est pas ambitieux, il est inutile. Ce qui ne tient pas part dans
-« Ensuite », daté.
+Ask before planning: hours per week, team size, available development
+resource. A 40-hour plan for someone who has 3 is not ambitious, it is useless.
+What does not fit goes to "Later", dated.
 
-## 5. Lecture seule hors du dépôt
+## 5. Read-only outside the repository
 
-Le skill modifie **le dépôt local**, sur une branche, après accord. Il ne
-touche ni la Search Console, ni Analytics, ni un CMS en production, ni un
-compte tiers. Les portées Google restent en lecture seule. Aucune poussée,
-aucune PR, aucun déploiement sans accord explicite dans la conversation.
+The skill modifies **the local repository**, on a branch, after approval. It
+touches neither Search Console, nor Analytics, nor a production CMS, nor any
+third-party account. Google scopes stay read-only. No push, no PR, no
+deployment without explicit consent in the conversation.
 
-## 6. Rien d'inventé dans un livrable
+## 6. Nothing invented in a deliverable
 
-Prix, notes, nombre d'avis, dates, certifications, statistiques, citations :
-fournis par le propriétaire ou mesurés, sinon `TO CONFIRM`. Un livrable SEO
-produit sur des faits inventés est une invention présentée comme une
-stratégie.
+Prices, ratings, review counts, dates, certifications, statistics, quotes:
+provided by the owner or measured, otherwise `TO CONFIRM`. An SEO deliverable
+built on invented facts is fiction presented as a strategy.
 
-## 7. Robots d'IA : une capacité à la fois
+## 7. AI crawlers: one capability at a time
 
-On ne conclut jamais d'un robot sur une autre capacité. Bloquer `GPTBot` ne
-retire le site d'aucune réponse de ChatGPT ; c'est `OAI-SearchBot` qui décide
-de la citation. Les réponses d'IA de Google sortent de l'index de `Googlebot`,
-pas de `Google-Extended`. `Perplexity-User`, `Google-Agent` et `ChatGPT-User`
-ignorent ou peuvent ignorer robots.txt : ne jamais rapporter leur blocage
-comme effectif. Table datée : `skills/seo-agentic/references/vendor-matrix.md`.
+Never conclude from one crawler about another capability. Blocking `GPTBot`
+removes the site from no ChatGPT answer; `OAI-SearchBot` decides citation.
+Google's AI answers come from the `Googlebot` index, not from
+`Google-Extended`. `Perplexity-User`, `Google-Agent` and `ChatGPT-User` ignore
+or may ignore robots.txt: never report blocking them as effective. Dated table:
+`skills/seo-agentic/references/vendor-matrix.md` in claude-seo.
 
-## 8. Avant / après
+## 8. Before / after
 
-Deux constats se reconnaissent à leur clé, jamais à leur titre. Seule
-l'apparition ou l'aggravation d'un constat bloquant (critical, high) est une
-régression ; un score qui bouge seul n'en est pas une — il bouge aussi quand
-une page de plus est mesurée. `compare_runs.py` applique cette règle.
+Two findings are matched by their key, never by their title. Only the
+appearance or worsening of a blocking finding (critical, high) is a
+regression; a score that moves on its own is not — it also moves when one more
+page is measured. `compare_runs.py` applies this rule.
 
-## 9. Le crawl reste poli
+## 9. The crawl stays polite
 
-Respect de robots.txt, une requête à la fois dès qu'un pare-feu répond 403 ou
-429 après des 200, jamais de contournement (agent utilisateur, proxy, rejeu de
-cookie). `keyword_discover.py --autocomplete` envoie des mots-clés à des tiers :
-seulement avec l'accord de l'utilisateur dans la conversation.
+Honor robots.txt, one request at a time as soon as a firewall answers 403 or
+429 after some 200s, never a workaround (user agent, proxy, cookie replay).
+`keyword_discover.py --autocomplete` sends keywords to third parties: only with
+the user's consent in the conversation.
 
-## 10. Le livrable de contenu a une forme
+## 10. A content deliverable has a shape
 
-Quand le skill rédige (brouillons) : bloc title/meta, un H1, une réponse
-citable de 40 à 60 mots en tête, sections en H2, tableaux et listes quand
-l'information s'y prête, liens internes avec leur ancre, FAQ **sans**
-balisage `FAQPage`.
+When the skill writes (drafts): title/meta block, one H1, a quotable 40-60
+word answer at the top, H2 sections, tables and lists where the information
+fits them, internal links with their anchor text, FAQ **without** `FAQPage`
+markup.
