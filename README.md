@@ -16,6 +16,14 @@ curl -fsSL https://raw.githubusercontent.com/andry92i/seo-project-update/main/in
 Then restart Claude Code. The skill is installed globally, in `~/.claude`, and
 works in every project. Run the same command again to update.
 
+## Claude app (web, desktop, mobile)
+
+Download [`dist/seo-project-update.zip`](https://github.com/andry92i/seo-project-update/raw/main/dist/seo-project-update.zip),
+then in Claude: Settings → Capabilities → Skills → Upload skill. Code
+execution must be on. There the skill can plan and audit a site, but it cannot
+edit your local repository or launch the 20 agents: the full update runs in
+Claude Code.
+
 ## Run
 
 In the folder of the project to update:
